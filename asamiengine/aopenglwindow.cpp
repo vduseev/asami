@@ -2,7 +2,7 @@
 
 #include "aabstractscene.h"
 #include "aloadingscreen.h"
-#include "ascene.h"
+#include "atestscene.h"
 
 #include <QCoreApplication>
 #include <QKeyEvent>
@@ -18,7 +18,6 @@ AOpenGLWindow::AOpenGLWindow(QWindow *parent)
 	, m_refreshRate( 60 )
 	, m_leftButtonPressed( false )
 	, m_isEngineInitialized( false )
-	, m_isSceneInitialized( false )
 {
     setSurfaceType(QWindow::OpenGLSurface);
 
@@ -26,7 +25,7 @@ AOpenGLWindow::AOpenGLWindow(QWindow *parent)
     connect( this, SIGNAL( widthChanged( int ) ), this, SLOT( resizeEngine() ) );
     connect( this, SIGNAL( heightChanged( int ) ), this, SLOT( resizeEngine() ) );
 
-	// Set window format
+	// Set window
 	QSurfaceFormat format;
 	format.setSamples( 4 );
 	setFormat( format );
@@ -58,15 +57,20 @@ void AOpenGLWindow::initializeEngine()
 
 	glEnable( GL_DEPTH_TEST );
 	glEnable( GL_CULL_FACE );
-	//glEnable( GL_BLEND );
-	//glBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+	glEnable( GL_BLEND );
+	glBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
 	glClearColor( 0.1f, 0.1f, 0.1f, 1.0f );
 	
 	ALoadingScreen* loadingScreen = new ALoadingScreen();
 	loadingScreen->initialize();
 
+	ATestScene* testScene = new ATestScene();
+	testScene->initialize();
+
+	m_engineScene = testScene;
 	m_loadingScene = loadingScreen;
-	m_currentScene = loadingScreen;
+
+	m_currentScene = m_engineScene;
 
 	// This QTime object counts the time
 	m_time.start();
@@ -78,7 +82,8 @@ void AOpenGLWindow::initializeEngine()
 	// This timer drives the scene updates
     QTimer* timer = new QTimer( this );
     connect( timer, SIGNAL( timeout() ), this, SLOT( tick() ) );
-	timer->start( 1000 / m_refreshRate );
+	//timer->start( 1000 / m_refreshRate );
+	timer->start( 10 );
 }
 
 Q_SLOT void AOpenGLWindow::tick()
@@ -190,8 +195,7 @@ void AOpenGLWindow::mousePressEvent( QMouseEvent* e )
     }
     QWindow::mousePressEvent( e );
 
-	if ( m_isSceneInitialized )
-		m_currentScene->mousePressEvent( e );
+	m_currentScene->mousePressEvent( e );
 }
 
 void AOpenGLWindow::mouseReleaseEvent( QMouseEvent* e )
@@ -200,8 +204,7 @@ void AOpenGLWindow::mouseReleaseEvent( QMouseEvent* e )
         m_leftButtonPressed = false;
     QWindow::mouseReleaseEvent( e );
 
-	if ( m_isSceneInitialized )
-		m_currentScene->mouseReleaseEvent( e );
+	m_currentScene->mouseReleaseEvent( e );
 }
 
 void AOpenGLWindow::mouseMoveEvent( QMouseEvent* e )
@@ -213,6 +216,5 @@ void AOpenGLWindow::mouseMoveEvent( QMouseEvent* e )
     }
     QWindow::mouseMoveEvent( e );
 
-	if ( m_isSceneInitialized )
-		m_currentScene->mouseMoveEvent( e );
+	m_currentScene->mouseMoveEvent( e );
 }

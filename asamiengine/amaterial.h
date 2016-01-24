@@ -17,7 +17,20 @@ public:
     AMaterial();
 	~AMaterial();
 
+	struct {
+		QVector4D	Color;
+		// #intensity - does material absorb light ( 'yes' if equals 0 )
+		float		ShiningIntensity;
+		// #power - how powerfully it shines
+		float		ShiningPower;
+		
+		bool		Lightable;
+
+		bool		Textured;
+	} Properties;
+
     void bind();
+	void release();
 
     void setShaders( const QString& vertexShader,
                      const QString& fragmentShader );
@@ -31,9 +44,6 @@ public:
                      const QString& fragmentShader );
 
     void setShader( QOpenGLShaderProgram* shader );
-	void setColor( QVector4D color );
-	void setColor( float r, float g, float b, float a );
-
     QOpenGLShaderProgram* shader() { return m_shader; }
 
     void setTextureUnit( GLuint unit, ATexture* texture, ASampler* sampler );
@@ -45,8 +55,6 @@ private:
 
     QMap<GLuint, ATextureUnit> m_units;
     QMap<GLuint, QByteArray> m_uniformNames;
-
-	QVector4D m_color;
 };
 
 #endif

@@ -1,6 +1,8 @@
 #include "acamera.h"
 #include "acamera_p.h"
 
+#include <qdebug.h>
+
 ACamera::ACamera( QObject* parent )
     : QObject( parent )
     , d_ptr( new ACameraPrivate( this ) )
@@ -215,6 +217,43 @@ float ACamera::top() const
     return d->m_top;
 }
 
+void ACamera::setClipSpace( 
+	const float& xMin, const float& xMax, 
+	const float& yMin, const float& yMax,
+	const float& zMin, const float& zMax )
+{
+	Q_D( ACamera );
+	d->m_xMinClip = xMin;
+	d->m_xMaxClip = xMax;
+	d->m_yMinClip = yMin;
+	d->m_yMaxClip = yMax;
+	d->m_zMinClip = zMin;
+	d->m_zMaxClip = zMax;
+}
+
+void ACamera::clip()
+{
+	Q_D( ACamera );
+
+	// Clip x
+	if ( d->m_position.x() < d->m_xMinClip )
+		d->m_position.setX( d->m_xMinClip );
+	else if ( d->m_position.x() > d->m_xMaxClip )
+		d->m_position.setX( d->m_xMaxClip );
+
+	// Clip y
+	if ( d->m_position.y() < d->m_yMinClip )
+		d->m_position.setY( d->m_yMinClip );
+	else if ( d->m_position.y() > d->m_yMaxClip )
+		d->m_position.setY( d->m_yMaxClip );
+
+	// Clip z
+	if ( d->m_position.z() < d->m_zMinClip )
+		d->m_position.setZ( d->m_zMinClip );
+	else if ( d->m_position.z() > d->m_zMaxClip )
+		d->m_position.setZ( d->m_zMaxClip );
+}
+
 QMatrix4x4 ACamera::viewMatrix() const
 {
     Q_D( const ACamera );
@@ -262,6 +301,13 @@ void ACamera::translate( const QVector3D& vLocal, CameraTranslationOption option
 
     if ( !qFuzzyIsNull( vLocal.z() ) )
         vWorld += vLocal.z() * d->m_cameraToCenter.normalized();
+
+	/*if ( !qFuzzyIsNull( vLocal.z() ) )
+	{
+		QVector3D x = QVector3D::crossProduct( d->m_cameraToCenter, d->m_upVector ).normalized();
+		QVector3D z = QVector3D::crossProduct( d->m_upVector, x ).normalized();
+        vWorld += vLocal.z() * z;
+	}*/
 
     // Update the camera position using the calculated world vector
     d->m_position += vWorld;

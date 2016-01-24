@@ -24,75 +24,46 @@ void AGeometry::setUsagePattern( QOpenGLBuffer::UsagePattern pattern, QOpenGLBuf
 		m_indexBuffer->setUsagePattern( pattern );
 }
 
-void AGeometry::setVertices( QVector3D* vertices, int vertexCount, int offsetElements )
+void AGeometry::setVertices(const void* data, int count, int size, int offsetElements )
 {
 	m_vertexBuffer->bind();
 
-	int size = sizeof( QVector3D );
-	int bytesCount = vertexCount * size;
+	int bytes = count * size;
 	int offset = offsetElements * size;
-
-	if ( m_vertexBufferAllocatedCount < offset + bytesCount )
+	if ( m_vertexBufferAllocatedCount < offset + bytes )
 	{
-		m_vertexBuffer->allocate( offset + bytesCount + size );
-		m_vertexBuffer->write( offset, vertices, bytesCount );
-		m_vertexBufferAllocatedCount = offset + bytesCount;
+		m_vertexBuffer->allocate( offset + bytes + size );
+		m_vertexBuffer->write( offset, data, bytes );
+		m_vertexBufferAllocatedCount = offset + bytes;
 	}
 	else
 	{
-		m_vertexBuffer->write( offset, vertices, bytesCount );
+		m_vertexBuffer->write( offset, data, bytes );
 	}
 
 	m_vertexBuffer->release();
-
-	m_vertexCount = vertexCount;
+	m_vertexCount = count;
 }
 
-void AGeometry::setVertices( AAbstractVertex* vertices, int vertexCount, int offsetElements )
-{
-	m_vertexBuffer->bind();
-
-	int size = vertices->size();
-	int bytesCount = vertexCount * size;
-	int offset = offsetElements * size;
-
-	if ( m_vertexBufferAllocatedCount < offset + bytesCount )
-	{
-		m_vertexBuffer->allocate( offset + bytesCount + size );
-		m_vertexBuffer->write( offset, vertices, bytesCount );
-		m_vertexBufferAllocatedCount = offset + bytesCount;
-	}
-	else
-	{
-		m_vertexBuffer->write( offset, vertices, bytesCount );
-	}
-
-	m_vertexBuffer->release();
-
-	m_vertexCount = vertexCount;
-}
-
-void AGeometry::setIndices( GLuint* indices, int indexCount, int offsetElements )
+void AGeometry::setIndices( GLuint* indices, int count, int offsetElements )
 {
 	m_indexBuffer->bind();
 
-	int bytesCount = indexCount * sizeof( GLuint );
+	int bytes = count * sizeof( GLuint );
 	int offset = offsetElements * sizeof( GLuint );
-
-	if ( m_indexBufferAllocatedCount < bytesCount ||
+	if ( m_indexBufferAllocatedCount < bytes ||
 		 m_indexBufferAllocatedCount == 0 )
 	{
-		m_indexBuffer->allocate( indices, offset + bytesCount );
-		m_indexBufferAllocatedCount = offset + bytesCount;
+		m_indexBuffer->allocate( indices, offset + bytes );
+		m_indexBufferAllocatedCount = offset + bytes;
 	}
 	else
 	{
-		m_indexBuffer->write( offset, indices, bytesCount );
+		m_indexBuffer->write( offset, indices, bytes );
 	}
 
 	m_indexBuffer->release();
-
-	m_indexCount = indexCount;
+	m_indexCount = count;
 }
 
 void AGeometry::setVertexAttribute( AVertexAttribute* vertexAttribute )

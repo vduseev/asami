@@ -12,19 +12,15 @@
 AObject3D::AObject3D()
 	: m_initCounter( 0 )
 	, m_isAssociated( false )
-	, m_isVisible( true )
 {
 	initializeOpenGLFunctions();
 }
 
 AObject3D::AObject3D( 
-	bool light,
 	bool physics )
 	: m_initCounter( 2 )
-	, m_allowLight( light )
 	, m_allowPhysics( physics )
 	, m_isAssociated( false )
-	, m_isVisible( true )
 {
 	initializeOpenGLFunctions();
 }
@@ -34,21 +30,32 @@ AObject3D::~AObject3D() {}
 void AObject3D::update( float time ) {}
 
 void AObject3D::draw( 
-	const QMatrix4x4& projectionMatrix, 
-	const QMatrix4x4& viewMatrix, 
-	ALight3DSet* lights )
+	const QMatrix4x4& projection, 
+	const QMatrix4x4& view,
+	const QVector3D& cameraPosition, 
+	const ALight3DSet& lights )
 {	    
-	//if ( !m_isVisible )
-	//	return;
-
-	//if ( m_initCounter < 2 )	{ m_allowLight = true; m_allowPhysics = false; }
-
-	// bind material (shader, texture units)
-	m_material->bind();
-	
+	// If object is associated with node it gets node`s conversion matrix. Else it gets identity matrix.
+	QMatrix4x4 nodeMatrix, nodeRotationMatrix;
+	if ( m_isAssociated ) 
+	{
+		nodeMatrix			= m_associatedNode->computedMatrix();
+		nodeRotationMatrix	= m_associatedNode->computedRotationMatrix();
+	}
+	QMatrix4x4 local	= m_localTranslation * m_localRotation * m_localScale;
+	QMatrix4x4 world	= local;
+	//QMatrix4x4 rotationMatrix	= nodeRotationMatrix * m_localRotation;
+	QMatrix4x4 WVP	= projection * view * local;
+		
 	// bind vertex buffer
 	QOpenGLBuffer* vertexBuffer = m_geometry->vertexBuffer();
 	vertexBuffer->bind();
+	// bind index attribute
+	QOpenGLBuffer* indexBuffer = m_geometry->indexBuffer();
+	indexBuffer->bind();
+
+	// bind shader, sampler units
+	m_material->bind();
 	
 	QOpenGLShaderProgram* shader = m_material->shader();
 	// associate vertex attributes defined in geometry with shader
@@ -63,39 +70,49 @@ void AObject3D::draw(
 		shader->enableAttributeArray( attribute->name() );
 	}
 
-	// bind index attribute
-	QOpenGLBuffer* indexBuffer = m_geometry->indexBuffer();
-	indexBuffer->bind();
-	
-	// If object is associated with node it gets node`s conversion matrix. Else it gets identity matrix.
-	//QMatrix4x4 nodeMatrix	= ( m_isAssociated ) ? m_associatedNode->computedMatrix() : QMatrix4x4();
-	//QMatrix4x4 worldMatrix	= nodeMatrix * m_localMatrix;
-	QMatrix4x4 worldMatrix;
-	//QMatrix4x4 finalMatrix	= projectionMatrix * viewMatrix * worldMatrix;
-	QMatrix4x4 finalMatrix = viewMatrix * m_localMatrix;
-	shader->setUniformValue( "finalMatrix", finalMatrix  );
-	//shader->setUniformValue( "worldMatrix", worldMatrix  );
+	shader->setUniformValue( "matW", world );
+	shader->setUniformValue( "matR", m_localRotation );
+	shader->setUniformValue( "matWVP", WVP );
+	shader->setUniformValue( "camPosition", cameraPosition );
 
-	//if ( m_allowLight )
-	//{
-	//	for (int i = 0; i < lights->count(); i++ )
-	//	{
-	//		const AAbstractLight* light = lights->at( i );
-	//	
-	//		if ( light->type() == AAbstractLight::Directional )
-	//		{
-	//			ADirectionalLight* dLight = (ADirectionalLight*)( light );
+	// Lighting
+	if ( m_material->Properties.Lightable )
+	{
+		for (int i = 0; i < lights.count(); i++ )
+		{
+			const AAbstractLight* abstractLight = lights.at( i );		
+			// Process directional lights
+			if ( abstractLight->type() == AAbstractLight::Directional )
+			{
+				/*QString name( "lights[" + QString::number( i ) + "]" );
+				const char* color		= (const char*)QString(name + ".color").constData();
+				const char* direction	= (const char*)QString(name + ".direction").constData();
+				const char* ambient		= (const char*)QString(name + ".ambient").constData();
+				const char* diffuse		= (const char*)QString(name + ".diffuse").constData();*/
 
-	//			shader->setUniformValue( "dirLight.Color", dLight->color() );
-	//			shader->setUniformValue( "dirLight.AmbientIntensity", dLight->ambientIntensity() );
-	//			shader->setUniformValue( "dirLight.DiffuseIntensity", dLight->diffuseIntensity() );
-	//			shader->setUniformValue( "dirLight.Direction", dLight->direction() );
-	//		}
-	//	}
-	//}
+				/*ADirectionalLight* light = (ADirectionalLight*)( abstractLight );
+				shader->setUniformValue( color, light->color() );
+				shader->setUniformValue( direction, light->direction() );
+				shader->setUniformValue( ambient, light->ambientIntensity() );
+				shader->setUniformValue( diffuse, light->diffuseIntensity() );*/
+
+				ADirectionalLight* light = (ADirectionalLight*)( abstractLight );
+				shader->setUniformValue( "light.color", light->color() );
+				shader->setUniformValue( "light.direction", light->direction() );
+				shader->setUniformValue( "light.ambient", light->ambientIntensity() );
+				shader->setUniformValue( "light.diffuse", light->diffuseIntensity() );
+			}
+		}
+	}
 
 	int indexCount = m_geometry->indexCount();
 	glDrawElements( GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0 );
+
+	m_material->release();
+	foreach ( AVertexAttribute* attribute, m_geometry->vertexAttributes() )
+	{
+		shader->disableAttributeArray( attribute->name() );
+	}
 }
 
 void AObject3D::setMaterial( AMaterial* material )

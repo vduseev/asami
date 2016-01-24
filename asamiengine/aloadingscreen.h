@@ -3,6 +3,9 @@
 
 #include "aabstractscene.h"
 
+class ACamera;
+class ANode;
+
 class ALoadingScreen : public AAbstractScene
 {
 public:
@@ -15,7 +18,17 @@ public:
 	void resize( int width, int height );
 
 private:
-	float m_aspect;
+	float m_time;
+
+	ANode* m_node;
+
+	ACamera*	m_camera;
+    QVector3D	m_v;
+    bool	m_viewCenterFixed;
+    float	m_panAngle;
+    float	m_tiltAngle;
+    const float m_metersToUnits;
+	const float m_cameraSpeed;
 };
 
 #endif

@@ -69,6 +69,13 @@ public:
     float m_bottom;
     float m_top;
 
+	float m_xMinClip;
+	float m_xMaxClip;
+	float m_yMinClip;
+	float m_yMaxClip;
+	float m_zMinClip;
+	float m_zMaxClip;
+
     mutable QMatrix4x4 m_viewMatrix;
     mutable QMatrix4x4 m_projectionMatrix;
     mutable QMatrix4x4 m_viewProjectionMatrix;

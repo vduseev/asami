@@ -2,8 +2,12 @@
 
 AMaterial::AMaterial()
     : m_shader( new QOpenGLShaderProgram )
-	, m_color( QVector4D( 1.0f, 0.0f, 0.0f, 1.0f ) )
 {
+	Properties.Color = QVector4D( 1, 0, 0, 1 );
+	Properties.ShiningIntensity = 0.1f;
+	Properties.ShiningPower = 1;
+	Properties.Lightable = true;
+	Properties.Textured = true;
     initializeOpenGLFunctions();
 }
 
@@ -16,7 +20,7 @@ void AMaterial::bind()
 {
     m_shader->bind();
 
-	if ( m_units.count() > 0 )
+	if ( Properties.Textured && m_units.count() > 0 )
 	{
 		foreach ( const GLuint unit, m_units.keys() )
 		{
@@ -34,9 +38,26 @@ void AMaterial::bind()
 				m_shader->setUniformValue( m_uniformNames.value( unit ).constData(), unit );
 		}
 	}
-	else 
+
+	if ( Properties.Lightable )
+	{		
+		m_shader->setUniformValue( "matShiningInten", Properties.ShiningIntensity );
+		m_shader->setUniformValue( "matShiningPower", Properties.ShiningPower );
+	}
+}
+
+void AMaterial::release()
+{
+	m_shader->release();
+
+	if ( m_units.count() > 0 )
 	{
-		//m_shader->setUniformValue( "constColor", m_color );
+		foreach ( const GLuint unit, m_units.keys() )
+		{
+			const ATextureUnit& textureImageUnit = m_units.value( unit );
+			textureImageUnit.texture()->release();
+			textureImageUnit.sampler()->release( unit );
+		}
 	}
 }
 
@@ -118,14 +139,4 @@ void AMaterial::setTextureUnit( GLuint unit, ATexture* texture, ASampler* sample
 ATextureUnit AMaterial::textureUnit( GLuint unit ) const
 {
     return m_units.value( unit, ATextureUnit() );
-}
-
-void AMaterial::setColor( QVector4D color )
-{
-	m_color = color;
-}
-
-void AMaterial::setColor( float r, float g, float b, float a )
-{
-	m_color = QVector4D( r, g, b, a );
 }
