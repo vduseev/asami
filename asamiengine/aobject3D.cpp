@@ -1,32 +1,49 @@
 #include "aobject3D.h"
 
+#include "amaterial.h"
+#include "ageometry.h"
 #include "aabstractlight.h"
 #include "adirectionallight.h"
+#include "alight3Dset.h"
+#include "anode.h"
+
+#include <qdebug.h>
 
 AObject3D::AObject3D()
-	: AObject()
-{
-	setDrawable( true );
-}
-
-void AObject3D::initialize()
+	: m_initCounter( 0 )
+	, m_isAssociated( false )
+	, m_isVisible( true )
 {
 	initializeOpenGLFunctions();
-	//prepareVAO();
 }
 
-void AObject3D::update( float time )
+AObject3D::AObject3D( 
+	bool light,
+	bool physics )
+	: m_initCounter( 2 )
+	, m_allowLight( light )
+	, m_allowPhysics( physics )
+	, m_isAssociated( false )
+	, m_isVisible( true )
 {
-	float dt = time - currentTime();
-	setTime( time );
+	initializeOpenGLFunctions();
 }
 
-void AObject3D::draw( QMatrix4x4 matrix, QMatrix4x4 worldMatrix, QList<AAbstractLight*> lights )
+AObject3D::~AObject3D() {}
+
+void AObject3D::update( float time ) {}
+
+void AObject3D::draw( 
+	const QMatrix4x4& projectionMatrix, 
+	const QMatrix4x4& viewMatrix, 
+	ALight3DSet* lights )
 {	    
-	//QOpenGLVertexArrayObject::Binder binder( &m_vao );	
+	//if ( !m_isVisible )
+	//	return;
 
-	//QOpenGLShaderProgram* shader = m_material->shader();
+	//if ( m_initCounter < 2 )	{ m_allowLight = true; m_allowPhysics = false; }
 
+	// bind material (shader, texture units)
 	m_material->bind();
 	
 	// bind vertex buffer
@@ -50,24 +67,32 @@ void AObject3D::draw( QMatrix4x4 matrix, QMatrix4x4 worldMatrix, QList<AAbstract
 	QOpenGLBuffer* indexBuffer = m_geometry->indexBuffer();
 	indexBuffer->bind();
 	
-	shader->setUniformValue( "matrix", matrix  );
-	shader->setUniformValue( "worldMatrix", worldMatrix  );
+	// If object is associated with node it gets node`s conversion matrix. Else it gets identity matrix.
+	//QMatrix4x4 nodeMatrix	= ( m_isAssociated ) ? m_associatedNode->computedMatrix() : QMatrix4x4();
+	//QMatrix4x4 worldMatrix	= nodeMatrix * m_localMatrix;
+	QMatrix4x4 worldMatrix;
+	//QMatrix4x4 finalMatrix	= projectionMatrix * viewMatrix * worldMatrix;
+	QMatrix4x4 finalMatrix = viewMatrix * m_localMatrix;
+	shader->setUniformValue( "finalMatrix", finalMatrix  );
+	//shader->setUniformValue( "worldMatrix", worldMatrix  );
 
-	if ( isLightable() )
-	{
-		foreach ( const AAbstractLight* light, lights )
-		{
-			if ( light->type() == AAbstractLight::Directional )
-			{
-				ADirectionalLight* dLight = (ADirectionalLight*)( light );
+	//if ( m_allowLight )
+	//{
+	//	for (int i = 0; i < lights->count(); i++ )
+	//	{
+	//		const AAbstractLight* light = lights->at( i );
+	//	
+	//		if ( light->type() == AAbstractLight::Directional )
+	//		{
+	//			ADirectionalLight* dLight = (ADirectionalLight*)( light );
 
-				shader->setUniformValue( "dirLight.Color", dLight->color() );
-				shader->setUniformValue( "dirLight.AmbientIntensity", dLight->ambientIntensity() );
-				shader->setUniformValue( "dirLight.DiffuseIntensity", dLight->diffuseIntensity() );
-				shader->setUniformValue( "dirLight.Direction", dLight->direction() );
-			}
-		}
-	}
+	//			shader->setUniformValue( "dirLight.Color", dLight->color() );
+	//			shader->setUniformValue( "dirLight.AmbientIntensity", dLight->ambientIntensity() );
+	//			shader->setUniformValue( "dirLight.DiffuseIntensity", dLight->diffuseIntensity() );
+	//			shader->setUniformValue( "dirLight.Direction", dLight->direction() );
+	//		}
+	//	}
+	//}
 
 	int indexCount = m_geometry->indexCount();
 	glDrawElements( GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0 );
@@ -81,39 +106,4 @@ void AObject3D::setMaterial( AMaterial* material )
 void AObject3D::setGeometry( AGeometry* geometry )
 {
 	m_geometry = geometry;
-}
-
-void AObject3D::prepareVAO()
-{
-	m_vao.create();
-	{
-		QOpenGLVertexArrayObject::Binder binder( &m_vao );
-
-		// when vertex array state is binded to context
-		// it remembers erevy association of attribute and binded buffer with current state
-		m_material->bind();
-
-		QOpenGLShaderProgram* shader = m_material->shader();
-		shader->bind();
-
-		// bind vertex buffer
-		QOpenGLBuffer* vertexBuffer = m_geometry->vertexBuffer();
-		vertexBuffer->bind();
-
-		// associate vertex attributes defined in geometry with shader
-		foreach ( AVertexAttribute* attribute, m_geometry->vertexAttributes() )
-		{
-			shader->setAttributeBuffer( 
-				attribute->name(),
-				attribute->type(),
-				attribute->offset(),
-				attribute->tupleSize(),
-				attribute->stride() );
-			shader->enableAttributeArray( attribute->name() );
-		}
-
-		// bind index attribute
-		QOpenGLBuffer* indexBuffer = m_geometry->indexBuffer();
-		indexBuffer->bind();
-	}
 }

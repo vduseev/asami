@@ -1,7 +1,10 @@
 #ifndef AABSTRACTSCENE_H
 #define AABSTRACTSCENE_H
 
-#include <QObject>
+#include "anodeset.h"
+#include "alight3Dset.h"
+#include "aobject3Dset.h"
+
 #include <QKeyEvent>
 #include <QMouseEvent>
 
@@ -14,22 +17,12 @@ class AAbstractScene : public QObject
 	Q_OBJECT
 
 public:
-	AAbstractScene(void);
-	~AAbstractScene(void);
+	AAbstractScene( QObject* parent = 0 );
+	~AAbstractScene();
 
-	virtual void initialize();
 	virtual void update( float time );
 	virtual void render();
-	virtual void resize( int width, int height );
-
-	void addObject3D( AObject3D* object );
-	void addLight3D( AAbstractLight* light );
-	
-	void setCentralNode( ANode* node );
-
-	void renderObjects3D( QMatrix4x4 cameraViewMatrix, QMatrix4x4 cameraProjMatrix, QList<AAbstractLight*> lights );
-	void renderObjects3D( QMatrix4x4 projection, QList<AAbstractLight*> lights );
-	void renderObjects3D();	
+	virtual void resize( int width, int height )	= 0;
 
 	virtual void keyPressEvent( Qt::Key key );
     virtual void keyReleaseEvent( Qt::Key key );
@@ -37,16 +30,25 @@ public:
     virtual void mouseReleaseEvent( QMouseEvent* e );
     virtual void mouseMoveEvent( QMouseEvent* e );
 
-protected:
-	QList<AObject3D*> m_objects;
-	QList<AAbstractLight*> m_lights;
+	void addNode( ANode* node );
+	void addObject3D( AObject3D* object );
+	void addLight3D( AAbstractLight* light );
 
-	bool m_leftButtonPressed;
-    QPoint m_prevPos;
-    QPoint m_pos;
+	void setCameraViewMatrix( const QMatrix4x4& matrix )		{ m_viewMatrix = matrix; }
+	void setCameraProjectionMatrix( const QMatrix4x4& matrix )	{ m_projectionMatrix = matrix; }
+
+protected:
+	bool	m_leftButtonPressed;
+    QPoint	m_prevPos;
+    QPoint	m_pos;
 
 private:
-	ANode* m_objectTree;
+	QMatrix4x4 m_projectionMatrix;
+	QMatrix4x4 m_viewMatrix;
+
+	ANodeSet		m_nodes;
+	AObject3DSet	m_objects;
+	ALight3DSet		m_lights;
 };
 
 #endif

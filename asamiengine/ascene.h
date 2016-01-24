@@ -17,6 +17,7 @@ class AScene : public AAbstractScene
 
 public:
 	AScene();
+	~AScene();
 
 	void initialize();
 	void update( float time );
@@ -40,18 +41,15 @@ public:
     void mouseMoveEvent( QMouseEvent* e );
 
 private:
-	ACamera* m_camera;
-    QVector3D m_v;
-    bool m_viewCenterFixed;
-    float m_panAngle;
-    float m_tiltAngle;
+	ACamera*	m_camera;
+    QVector3D	m_v;
+    bool	m_viewCenterFixed;
+    float	m_panAngle;
+    float	m_tiltAngle;
 
     QMatrix4x4 m_viewportMatrix;
     QVector2D m_viewportSize;
 
-	ANode* m_scene;	
-	ANode* m_surface;
-	ANode* m_skybox;
 	ANode* m_rotationSurface;
 
 	float m_time;	

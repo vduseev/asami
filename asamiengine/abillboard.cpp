@@ -5,27 +5,22 @@
 #include "avertexattribute.h"
 #include "asimpletexturevertex.h"
 
-ABillboard::ABillboard(void)
+ABillboard::ABillboard( const QString& textureFile )
+	: AObject3D( false, false )
 {
-	m_isLightable = false;
-}
-
-ABillboard::~ABillboard(void)
-{
-}
-
-void ABillboard::initialize( const QString& textureFile)
-{
-	AObject3D::initialize();
-
 	prepareGeometry();
 	prepareMaterial( textureFile );
+}
+
+ABillboard::~ABillboard()
+{
 }
 
 void ABillboard::prepareMaterial( const QString& textureFile )
 {
 	AMaterial* material = new AMaterial();
-	material->setShaders( "shaders/billboard.vert", "shaders/billboard.frag" );
+	material->setShaders( "shaders/textured_object.vert", "shaders/textured_object.frag" );
+	//material->setShaders( "shaders/test.vert", "shaders/test.frag" );
 
 	ASampler* sampler = new ASampler();
     sampler->create();
@@ -41,57 +36,64 @@ void ABillboard::prepareMaterial( const QString& textureFile )
     texture->bind();
     texture->setImage( image );
     texture->generateMipMaps();
-    material->setTextureUnit( 1, texture, sampler, QByteArrayLiteral( "billboardTexture" ) );
+    material->setTextureUnit( 1, texture, sampler, QByteArrayLiteral( "texture0" ) );
 
 	setMaterial( material );
 }
 
 void ABillboard::prepareGeometry()
 {
-	AGeometry* billboard = new AGeometry();
-
-	billboard->initialize();
-
-	billboard->setUsagePattern( QOpenGLBuffer::StaticDraw, QOpenGLBuffer::VertexBuffer );
-	billboard->setUsagePattern( QOpenGLBuffer::StaticDraw, QOpenGLBuffer::IndexBuffer );
+	AGeometry* geometry = new AGeometry();
+	geometry->setUsagePattern( QOpenGLBuffer::StaticDraw, QOpenGLBuffer::VertexBuffer );
+	geometry->setUsagePattern( QOpenGLBuffer::StaticDraw, QOpenGLBuffer::IndexBuffer );
 	
-	ASimpleTextureVertex vertices[ 4 ];
-	vertices[ 0 ].coordinate = QVector3D( -1.0f, 1.0f, 0.0f );
-	vertices[ 1 ].coordinate = QVector3D( 1.0f, 1.0f, 0.0f );
-	vertices[ 2 ].coordinate = QVector3D( 1.0f, -1.0f, 0.0f );
-	vertices[ 3 ].coordinate = QVector3D( -1.0f, -1.0f, 0.0f );
+	ASimpleTextureVertex* vertices = new ASimpleTextureVertex[ 4 ];
+	vertices[ 0 ].position = QVector3D( -1.0f, 1.0f, 0.0f );
+	vertices[ 1 ].position = QVector3D( 1.0f, 1.0f, 0.0f );
+	vertices[ 2 ].position = QVector3D( 1.0f, -1.0f, 0.0f );
+	vertices[ 3 ].position = QVector3D( -1.0f, -1.0f, 0.0f );
+
 	vertices[ 0 ].texCoords = QVector2D( 0.0f, 1.0f );
 	vertices[ 1 ].texCoords = QVector2D( 1.0f, 1.0f );
 	vertices[ 2 ].texCoords = QVector2D( 1.0f, 0.0f );
 	vertices[ 3 ].texCoords = QVector2D( 0.0f, 0.0f );
 	
-	GLuint indices[ 12 ];
+	GLuint* indices = new GLuint[ 6 ];
 	indices[ 0 ]	= 0;
-	indices[ 1 ]	= 2;
-	indices[ 2 ]	= 1;
+	indices[ 1 ]	= 1;
+	indices[ 2 ]	= 2;
 	indices[ 3 ]	= 0;
-	indices[ 4 ]	= 3;
-	indices[ 5 ]	= 2;
+	indices[ 4 ]	= 2;
+	indices[ 5 ]	= 3;
 
-	indices[ 6 ]	= 0;
-	indices[ 7 ]	= 1;
-	indices[ 8 ]	= 2;
-	indices[ 9 ]	= 0;
-	indices[ 10 ]	= 2;
-	indices[ 11 ]	= 3;
+	vertices[ 0 ].normal = QVector3D( 0, 0, 1.0f );
+	vertices[ 1 ].normal = QVector3D( 0, 0, 1.0f );
+	vertices[ 2 ].normal = QVector3D( 0, 0, 1.0f );
+	vertices[ 3 ].normal = QVector3D( 0, 0, 1.0f );
 
-	billboard->setVertices( vertices, sizeof( QVector3D ) + sizeof( QVector2D ), 4 );
-	billboard->setIndices( indices,	12 );
+	///AGeometry::calculateNormals( vertices, 4, indices, 6 );
+
+	geometry->setVertices( vertices, 4 );
+	geometry->setIndices( indices, 6 );
 
 	AVertexAttribute* positionAttribute = new AVertexAttribute(
-		QByteArrayLiteral( "posAttr" ), GL_FLOAT, 
-		0, 3, sizeof( QVector3D ) + sizeof( QVector2D ) );
-	AVertexAttribute* textureCoordAttribute = new AVertexAttribute(
-		QByteArrayLiteral( "texCoordAttr" ), GL_FLOAT, 
-		sizeof( QVector3D ), 3, sizeof( QVector3D ) + sizeof( QVector2D ) );
+		QByteArrayLiteral( "positionAttribute" ), 
+		GL_FLOAT, 0, 
+		3, vertices->size() );
 
-	billboard->setVertexAttribute( positionAttribute );
-	billboard->setVertexAttribute( textureCoordAttribute );
+	AVertexAttribute* normalAttribute = new AVertexAttribute(
+		QByteArrayLiteral( "normalAttribute" ), 
+		GL_FLOAT, sizeof( QVector3D ), 
+		3, vertices->size() );
 
-	setGeometry( billboard );
+	AVertexAttribute* textureCoordinateAttribute = new AVertexAttribute(
+		QByteArrayLiteral( "textureCoordinateAttribute" ), 
+		GL_FLOAT, 2 * sizeof( QVector3D ), 
+		3, vertices->size() );
+
+	geometry->setVertexAttribute( positionAttribute );
+	geometry->setVertexAttribute( normalAttribute );
+	geometry->setVertexAttribute( textureCoordinateAttribute );
+
+	setGeometry( geometry );
 }

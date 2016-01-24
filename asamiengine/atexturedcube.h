@@ -10,6 +10,8 @@ class ATexturedCube : public AObject3D
 public:
 	ATexturedCube();
 
+	void update( float time );
+
 	void initialize( const QString& textureFile, bool inverseNormals = false );
 
 private:

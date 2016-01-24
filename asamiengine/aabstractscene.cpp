@@ -4,7 +4,14 @@
 #include "aobject3D.h"
 #include "aabstractlight.h"
 
-AAbstractScene::AAbstractScene(void)
+#include "anodeset.h"
+#include "alight3Dset.h"
+#include "aobject3Dset.h"
+
+#include <qdebug.h>
+
+AAbstractScene::AAbstractScene( QObject* parent )
+	: QObject( parent )
 {
 }
 
@@ -12,24 +19,45 @@ AAbstractScene::~AAbstractScene(void)
 {
 }
 
-void AAbstractScene::initialize()
-{
-	// initialize object tree
-	m_objectTree = new ANode();
-	m_objectTree->initialize();
-}
-
 void AAbstractScene::update( float time )
 {
-	m_objectTree->update( time );
+	// initialize identity matrix
+	QMatrix4x4 parentMatrix;
+
+	// recompute all nodes
+	for ( int i = 0; i < m_nodes.count(); i++ )
+	{
+		ANode* node = m_nodes.at( i );
+		
+		node->compute( parentMatrix );
+
+		parentMatrix = node->computedMatrix();
+	}
+
+	// update objects
+	for ( int i = 0; i < m_objects.count(); i++ )
+	{
+		AObject3D* object = m_objects.at( i );
+		object->update( time );
+	}
 }
 
 void AAbstractScene::render()
 {
+	for ( int i = 0; i < m_objects.count(); i++ )
+	{
+		AObject3D* object = m_objects.at( i );
+		object->draw( m_projectionMatrix, m_viewMatrix, &m_lights );
+	}
 }
 
-void AAbstractScene::resize( int width, int height )
+/*-------------------------------
+ * 'Add' functions
+ *-------------------------------*/
+
+void AAbstractScene::addNode( ANode* node )
 {
+	m_nodes.append( node );
 }
 
 void AAbstractScene::addObject3D( AObject3D* object )
@@ -37,48 +65,22 @@ void AAbstractScene::addObject3D( AObject3D* object )
 	m_objects.append( object );
 }
 
-void AAbstractScene::addLight3D( AAbstractLight* object )
+void AAbstractScene::addLight3D( AAbstractLight* light )
 {
-	m_lights.append( object );
+	m_lights.append( light );
 }
 
-void AAbstractScene::setCentralNode( ANode* node )
-{
-	node->setParent( m_objectTree );
-	m_objectTree->addLeaf( node );
-}
+/*-----------------------------------------------
+ * Input events funtions must be implemented here
+ * in abstract scene.
+ *-----------------------------------------------*/
 
-void AAbstractScene::renderObjects3D( QMatrix4x4 cameraViewMatrix, QMatrix4x4 cameraProjMatrix, QList<AAbstractLight*> lights )
-{
-	m_objectTree->render( cameraViewMatrix, cameraProjMatrix, lights );
-}
+void AAbstractScene::keyPressEvent( Qt::Key key ) {}
 
-void AAbstractScene::renderObjects3D( QMatrix4x4 perspectiveProjection, QList<AAbstractLight*> lights )
-{
-	m_objectTree->render( perspectiveProjection, lights );
-}
+void AAbstractScene::keyReleaseEvent( Qt::Key key ) {}
 
-void AAbstractScene::renderObjects3D()
-{
-	m_objectTree->render();
-}
+void AAbstractScene::mousePressEvent( QMouseEvent* e ) {}
 
-void AAbstractScene::keyPressEvent( Qt::Key key )
-{
-}
+void AAbstractScene::mouseReleaseEvent( QMouseEvent* e ) {}
 
-void AAbstractScene::keyReleaseEvent( Qt::Key key )
-{
-}
-
-void AAbstractScene::mousePressEvent( QMouseEvent* e )
-{
-}
-
-void AAbstractScene::mouseReleaseEvent( QMouseEvent* e )
-{
-}
-
-void AAbstractScene::mouseMoveEvent( QMouseEvent* e )
-{
-}
+void AAbstractScene::mouseMoveEvent( QMouseEvent* e ) {}

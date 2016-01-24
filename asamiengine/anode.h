@@ -1,58 +1,36 @@
 #ifndef ANODE_H
 #define ANODE_H
 
-#include "aabstractlight.h"
-
-#include <QOpenGLFunctions_4_0_Core>
-#include <QOpenGLContext>
-#include <QOpenGLShaderProgram>
 #include <QMatrix4x4>
-#include <QDebug>
-#include <QList>
+#include <QQuaternion>
 
-class AObject;
+// TODO: change parameter isChanged when matrix is changed
 
 class ANode
 {
 public:
-	ANode( bool isParent = false );
-	ANode( ANode* parent );
+	ANode();
+	~ANode();
 
-	void initialize();
-	void update( float time );
-	void render( QMatrix4x4 cameraViewMatrix, QMatrix4x4 cameraProjMatrix, QList<AAbstractLight*> lights );
-	void render( QMatrix4x4 perspectiveProjection, QList<AAbstractLight*> lights );
-	void render();
+	QMatrix4x4& computedMatrix()	{ return m_computedMatrix; }
+	QMatrix4x4& matrix()			{ return m_nodeMatrix; }
 
-	void translate( float x, float y, float z );
-	void rotate( float angle, float x, float y, float z );
-	void scale( float x, float y, float z );
-	void scale( float factor );
+	void compute( const QMatrix4x4& parentMatrix );
 
-	void scaleObject( float x, float y, float z );
-	void scaleObject( float factor );
+	void scale( float x, float y, float z )	{ m_nodeMatrix.scale( x, y, z ); }
+	void scale( const QVector3D& vector )	{ m_nodeMatrix.scale( vector ); }
+	void scale( float factor )				{ m_nodeMatrix.scale( factor ); }
 
-	void setObject( AObject* object ) { m_object = object; m_hasObject = true; }
-	void setParent( ANode* parent ) { m_parent = parent; }
-	void addLeaf( ANode* leaf );
+	void rotate( float angle, float x, float y, float z )	{ m_nodeMatrix.rotate( angle, x, y, z ); }
+	void rotate( float angle, const QVector3D& vector )		{ m_nodeMatrix.rotate( angle, vector ); }
+	void rotate( const QQuaternion& quaternion )			{ m_nodeMatrix.rotate( quaternion ); }
+
+	void translate( float x, float y, float z )	{ m_nodeMatrix.translate( x, y, z ); }
+	void translate( const QVector3D& vector )	{ m_nodeMatrix.translate( vector ); }
 
 private:
-	bool			m_isParent;
-	bool			m_hasObject;
-
-	QList<ANode*>	m_leafs;
-	ANode*			m_parent;
-
-	AObject*		m_object;
-	QMatrix4x4		m_nodeMatrix;
-	QMatrix4x4		m_objectMatrix;
-
-	float m_time;
-
-	void updateObject( float time );
-	void renderObject( QMatrix4x4 cameraViewMatrix, QMatrix4x4 cameraProjMatrix, QList<AAbstractLight*> lights );
-	void renderObject( QMatrix4x4 perspectiveProjection, QList<AAbstractLight*> lights );
-	void renderObject();
+	QMatrix4x4 m_nodeMatrix;
+	QMatrix4x4 m_computedMatrix;
 };
 
 #endif

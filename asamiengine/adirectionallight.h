@@ -6,8 +6,8 @@
 class ADirectionalLight : public AAbstractLight
 {
 public:
-	ADirectionalLight(void);
-	~ADirectionalLight(void);
+	ADirectionalLight();
+	~ADirectionalLight();
 
 	void setDirection( QVector3D direction );
 	QVector3D direction() const { return m_direction; }

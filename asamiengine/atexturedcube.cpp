@@ -8,16 +8,18 @@
 #define v QVector2D
 
 ATexturedCube::ATexturedCube()
+	: AObject3D( false, false )
 {
-	m_isLightable = false;
 }
 
 void ATexturedCube::initialize( const QString& textureFile, bool inverseNormals )
 {
-	AObject3D::initialize();
-
 	prepareGeometry( inverseNormals );
 	prepareMaterial( textureFile );
+}
+
+void ATexturedCube::update( float time )
+{
 }
 
 void ATexturedCube::prepareMaterial( const QString& textureFile )
@@ -47,8 +49,6 @@ void ATexturedCube::prepareMaterial( const QString& textureFile )
 void ATexturedCube::prepareGeometry( bool inverseNormals )
 {
 	AGeometry* geometry = new AGeometry();
-	
-	geometry->initialize();
 	geometry->setUsagePattern( QOpenGLBuffer::StaticDraw, QOpenGLBuffer::VertexBuffer );
 	geometry->setUsagePattern( QOpenGLBuffer::StaticDraw, QOpenGLBuffer::IndexBuffer );
 
@@ -107,14 +107,14 @@ void ATexturedCube::prepareGeometry( bool inverseNormals )
 
 	if ( inverseNormals )
 	{
-		GLuint mas[] = {			
-			// inside
-			0, 2, 1,		0, 3, 2,	// side 1
-			4, 6, 5,		4, 7, 6,	// side 2
-			8, 10, 9,		8, 11, 10,	// side 3
-			12, 14, 13,		12, 15, 14,	// side 4
-			16, 18, 17,		16, 19, 18,	// side 5
-			20, 22, 21,		20, 23, 22	// side 6
+		GLuint mas[] = {
+			// outside
+			0, 1, 2,		0, 2, 3,	// side 1
+			4, 5, 6,		4, 6, 7,	// side 2
+			8, 9, 10,		8, 10, 11,	// side 3
+			12, 13, 14,		12, 14, 15,	// side 4
+			16, 17, 18,		16, 18, 19,	// side 5
+			20, 21, 22,		20, 22, 23,	// side 6	
 		};
 		memcpy( indices, mas, 36 * sizeof( GLuint ) );
 	}
@@ -132,30 +132,10 @@ void ATexturedCube::prepareGeometry( bool inverseNormals )
 		memcpy( indices, mas, 36 * sizeof( GLuint ) );
 	}	
 	
-
-	for ( int i = 0; i < 36; i += 3 )
-	{
-		int index0 = indices[ i ],
-			index1 = indices[ i + 1 ],
-			index2 = indices[ i + 2 ];
-
-		QVector3D v1 = vertices[ index1 ].position - vertices[ index0 ].position;
-		QVector3D v2 = vertices[ index2 ].position - vertices[ index0 ].position;
-
-		QVector3D normal = QVector3D::normal( v2, v1 );
-
-		vertices[ index0 ].normal += normal;
-		vertices[ index1 ].normal += normal;
-		vertices[ index2 ].normal += normal;
-	}
-
-	for ( int i = 0; i < 8; i++ )
-	{
-		vertices[ i ].normal.normalize();
-	}
+	AGeometry::calculateNormals( vertices, 4 * 6, indices, 36 );
 		
 	int vertexSize = vertices->size();
-	geometry->setVertices( vertices, vertexSize, 4 * 6 );
+	geometry->setVertices( vertices, 4 * 6 );
 	geometry->setIndices( indices, 36 );
 
 	AVertexAttribute* positionAttribute = new AVertexAttribute(
@@ -174,6 +154,7 @@ void ATexturedCube::prepareGeometry( bool inverseNormals )
 		3, vertices->size() );
 
 	geometry->setVertexAttribute( positionAttribute );
+	geometry->setVertexAttribute( normalAttribute );
 	geometry->setVertexAttribute( textureCoordinateAttribute );
 
 	setGeometry( geometry );

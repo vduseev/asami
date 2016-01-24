@@ -1,16 +1,12 @@
 #ifndef AOPENGLWINDOW_H
 #define AOPENGLWINDOW_H
 
-
-#include <QWindow>
 #include <QOpenGLFunctions_4_0_Core>
-#include <QList>
+#include <QWindow>
+
 #include <QTime>
 
-class QPainter;
 class QOpenGLContext;
-class QOpenGLPaintDevice;
-
 class AAbstractScene;
 
 class AOpenGLWindow : public QWindow, protected QOpenGLFunctions_4_0_Core
@@ -25,11 +21,12 @@ public:
     ~AOpenGLWindow();
 	
 public slots:
-    void render();
-	
-    void initializeOpenGLContext();
-	void resizeOpenGL();
-	void updateOpenGL();
+
+	// Called every frame by timer
+	void tick();
+
+	// Called when window is resized
+	void resizeEngine();
 
 protected:	
     void keyPressEvent( QKeyEvent* e );
@@ -39,10 +36,11 @@ protected:
     void mouseMoveEvent( QMouseEvent* e );
 	
 private:
-	void initialize();
+	void initializeEngine();
+    void renderEngine();	
+	void updateEngine();
 
     QOpenGLContext *m_context;
-    QOpenGLPaintDevice *m_device;
 	bool m_isEngineInitialized;
 	bool m_isSceneInitialized;
 
@@ -52,8 +50,10 @@ private:
     QPoint m_pos;
 	QTime m_time;	
     int m_frame;
+	float m_refreshRate;
 
-	QList<AAbstractScene*>* m_scenes;
+	AAbstractScene* m_engineScene;
+	AAbstractScene* m_loadingScene;
 	AAbstractScene* m_currentScene;
 };
 

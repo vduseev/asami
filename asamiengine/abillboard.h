@@ -8,10 +8,8 @@
 class ABillboard : public AObject3D
 {
 public:
-	ABillboard(void);
-	~ABillboard(void);
-
-	void initialize( const QString& textureFile );
+	ABillboard( const QString& textureFile );
+	~ABillboard();
 
 private:
 	void prepareGeometry();

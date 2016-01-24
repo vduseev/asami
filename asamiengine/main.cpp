@@ -27,13 +27,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
 	//setupDebugDisplay();
 
-    //QSurfaceFormat format;
-    //format.setSamples( 4 );
-
 	AOpenGLWindow window;
-    //TriangleWindow window;
-    //window.setFormat( format );
-    //window.resize( 640, 480 );
     window.show();
 		
     int ret = app.exec();

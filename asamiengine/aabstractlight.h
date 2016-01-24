@@ -1,11 +1,9 @@
 #ifndef AABSTRACTLIGHT_H
 #define AABSTRACTLIGHT_H
 
-#include "aobject.h"
-
 #include <QVector3D>
 
-class AAbstractLight : public AObject
+class AAbstractLight
 {
 public:
 	AAbstractLight(void);

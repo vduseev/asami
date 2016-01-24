@@ -1,14 +1,12 @@
 #include "adirectionallight.h"
 
-ADirectionalLight::ADirectionalLight(void)
+ADirectionalLight::ADirectionalLight()
+	: AAbstractLight()
 {
-	setLight( true );
-	setDrawable( false );
-
 	m_type = Directional;
 }
 
-ADirectionalLight::~ADirectionalLight(void)
+ADirectionalLight::~ADirectionalLight()
 {
 }
 

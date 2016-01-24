@@ -1,12 +1,9 @@
 #include "ascene.h"
 
-#include "acube.h"
-#include "askybox.h"
-#include "asceneplane.h"
 #include "abillboard.h"
+#include "atexturedcube.h"
 #include "acamera.h"
 #include "anode.h"
-#include "adirectionallight.h"
 
 AScene::AScene()
 	: m_time( 0.0f )
@@ -15,10 +12,12 @@ AScene::AScene()
 {
 }
 
+AScene::~AScene()
+{
+}
+
 void AScene::initialize()
 {
-	AAbstractScene::initialize();
-
 	m_camera = new ACamera( this );
 	m_v = QVector3D();
     m_viewCenterFixed = false;
@@ -31,79 +30,32 @@ void AScene::initialize()
     m_camera->setUpVector( QVector3D( 0.0f, 1.0f, 0.0f ) );
 
 	// initialize 3D objects
-	AScenePlane* plane = new AScenePlane();
-	plane->initialize();
-	AAbstractScene::addObject3D( plane );
+	ABillboard* gridObject = new ABillboard( "textures/basicobjects/grid.png" );
+	gridObject->scale( 100.0f );
+	AAbstractScene::addObject3D( gridObject );
 
-	ACube* cube = new ACube();
-	cube->initialize();
-	AAbstractScene::addObject3D( cube );
-
-	ASkyBox* skyboxObject = new ASkyBox();
-	skyboxObject->initialize();
+	ATexturedCube* skyboxObject = new ATexturedCube();
+	skyboxObject->scale( 100.0f );
+	skyboxObject->initialize( "textures/skybox/stormydays_large.jpg" );
 	AAbstractScene::addObject3D( skyboxObject );
-
-	ABillboard* circle = new ABillboard();
-	circle->initialize( "textures/basicobjects/blackwhitecircle.png" );
+	
+	ABillboard* circle = new ABillboard( "textures/basicobjects/blackwhitecircle.png" );
 	AAbstractScene::addObject3D( circle );
-
-	// initialize 3D lights
-	ADirectionalLight* directionalLight = new ADirectionalLight();
-	QVector3D direction( 1.0f, 0.0f, 0.0f );
-	directionalLight->setColor( QVector3D( 1.0f, 1.0f, 1.0f ) );
-	directionalLight->setDirection( direction );
-	directionalLight->setAmbientIntensity( 0.05f );
-	directionalLight->setDiffuseIntensity( 0.85f );
-	AAbstractScene::addLight3D( directionalLight );
-
+	
 	// initialize main node (the one and only child of m_objectTree)
 	ANode* scene = new ANode();
-	scene->initialize();
 	scene->translate( 0, 0, 0 );
-	m_scene = scene;	
-	AAbstractScene::setCentralNode( scene );
-
-	// initialize nodes of object tree
-	ANode* skybox = new ANode( scene );
-	skybox->initialize();
-	skybox->setObject( skyboxObject );
-	skybox->scaleObject( 100.0f );
-	skybox->translate( 0, 10, 0 );
-	m_skybox = skybox;
-	m_scene->addLeaf( skybox );
-
-	ANode* surface = new ANode( scene );
-	surface->initialize();
-	surface->setObject( plane );
-	surface->scaleObject( 100.0f );
-	m_surface = surface;
-	m_scene->addLeaf( surface );
-
-	ANode* light = new ANode( scene );
-	light->initialize();
-	light->setObject( directionalLight );
-	m_scene->addLeaf( light );
+	AAbstractScene::addNode( scene );
 
 	// initialize rotating cubes
-	ANode* rotationSurface = new ANode( scene );
-	rotationSurface->initialize();
-	rotationSurface->setObject( circle );
-	//rotationSurface->rotate( 90.0f, 1, 0, 0 );
+	ANode* rotationSurface = new ANode();
 	rotationSurface->translate( 0, 3, 0 );
 	m_rotationSurface = rotationSurface;
-	m_scene->addLeaf( rotationSurface );
+	AAbstractScene::addNode( rotationSurface );
 
-	ANode* leaf1 = new ANode( rotationSurface );
-	leaf1->initialize();
-	leaf1->setObject( cube );
-	leaf1->translate( 2.0f, 0, 0 );
-	rotationSurface->addLeaf( leaf1 );
-
-	ANode* leaf2 = new ANode( rotationSurface );
-	leaf2->initialize();
-	leaf2->setObject( cube );
-	leaf2->translate( -2.0f, 0, 0 );
-	rotationSurface->addLeaf( leaf2 );
+	skyboxObject->setAssociatedNode( scene );
+	gridObject->setAssociatedNode( scene );
+	circle->setAssociatedNode( rotationSurface );
 }
 
 void AScene::update( float time )
@@ -138,10 +90,10 @@ void AScene::update( float time )
 void AScene::render()
 {
 	// Pass in the usual transformation matrices
-    QMatrix4x4 viewMatrix = m_camera->viewMatrix();
-    QMatrix4x4 projMatrix = m_camera->projectionMatrix();
+	AAbstractScene::setCameraViewMatrix( m_camera->viewMatrix() );
+	AAbstractScene::setCameraProjectionMatrix( m_camera->projectionMatrix() );
 
-	AAbstractScene::renderObjects3D( viewMatrix, projMatrix, m_lights );
+	AAbstractScene::render();
 }
 
 void AScene::resize( int width, int height )

@@ -6,21 +6,16 @@
 
 #include <QCoreApplication>
 #include <QKeyEvent>
-#include <QOpenGLShaderProgram>
 #include <QOpenGLFunctions_4_0_Core>
 #include <QOpenGLContext>
-#include <QOpenGLPaintDevice>
-#include <QDebug>
 #include <QScreen>
 #include <QTimer>
-#include <QPainter>
 
 AOpenGLWindow::AOpenGLWindow(QWindow *parent)
     : QWindow(parent)
 	, m_isFullscreen( false )
     , m_frame(0)
-    , m_context(0)
-    , m_device(0)
+	, m_refreshRate( 60 )
 	, m_leftButtonPressed( false )
 	, m_isEngineInitialized( false )
 	, m_isSceneInitialized( false )
@@ -28,55 +23,71 @@ AOpenGLWindow::AOpenGLWindow(QWindow *parent)
     setSurfaceType(QWindow::OpenGLSurface);
 
 	// Make sure we tell OpenGL about new OpenGLWindow sizes
-    connect( this, SIGNAL( widthChanged( int ) ), this, SLOT( resizeOpenGL() ) );
-    connect( this, SIGNAL( heightChanged( int ) ), this, SLOT( resizeOpenGL() ) );
+    connect( this, SIGNAL( widthChanged( int ) ), this, SLOT( resizeEngine() ) );
+    connect( this, SIGNAL( heightChanged( int ) ), this, SLOT( resizeEngine() ) );
 
-	// This timer drives the scene updates
-    QTimer* timer = new QTimer( this );
-    connect( timer, SIGNAL( timeout() ), this, SLOT( updateOpenGL() ) );
-    timer->start( 16 );
-
+	// Set window format
 	QSurfaceFormat format;
 	format.setSamples( 4 );
 	setFormat( format );
 	resize( 1000, 750 );
 	setTitle( "ASAMI render engine" );
+	create();
+		
+	// Create OpenGL context
+    m_context = new QOpenGLContext( this );
+    m_context->setFormat( requestedFormat() );
+    m_context->create();
+    m_context->makeCurrent( this );
 
-	m_scenes = new QList<AAbstractScene*>();
-
-	initializeOpenGLContext();
+	QScreen* currentScreen = screen();
+	m_refreshRate = (float)currentScreen->refreshRate();
+			
+	initializeEngine();
 }
 
 AOpenGLWindow::~AOpenGLWindow()
 {
-    delete m_device;
 }
 
-void AOpenGLWindow::initializeOpenGLContext()
+void AOpenGLWindow::initializeEngine()
 {	
-    if (!m_context) {
-        m_context = new QOpenGLContext( this );
-        m_context->setFormat( requestedFormat() );
-        m_context->create();
-    }
+	m_context->makeCurrent( this );
 
-    m_context->makeCurrent( this );
-}
+	initializeOpenGLFunctions();
 
-void AOpenGLWindow::render()
-{
-    //if (!isExposed())
-    //    return;
-	glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-    m_context->makeCurrent(this);
+	glEnable( GL_DEPTH_TEST );
+	glEnable( GL_CULL_FACE );
+	//glEnable( GL_BLEND );
+	//glBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+	glClearColor( 0.1f, 0.1f, 0.1f, 1.0f );
 	
-	m_currentScene->render();
-    m_context->swapBuffers(this);
+	ALoadingScreen* loadingScreen = new ALoadingScreen();
+	loadingScreen->initialize();
 
-	++m_frame;
+	m_loadingScene = loadingScreen;
+	m_currentScene = loadingScreen;
+
+	// This QTime object counts the time
+	m_time.start();
+
+	m_isEngineInitialized = true;
+	// update viewport and scene aspect ratio
+	resizeEngine();
+		
+	// This timer drives the scene updates
+    QTimer* timer = new QTimer( this );
+    connect( timer, SIGNAL( timeout() ), this, SLOT( tick() ) );
+	timer->start( 1000 / m_refreshRate );
 }
 
-void AOpenGLWindow::resizeOpenGL()
+Q_SLOT void AOpenGLWindow::tick()
+{
+	updateEngine();
+	renderEngine();
+}
+
+Q_SLOT void AOpenGLWindow::resizeEngine()
 {
 	if ( m_isEngineInitialized )
 	{
@@ -85,53 +96,51 @@ void AOpenGLWindow::resizeOpenGL()
 	}
 }
 
-void AOpenGLWindow::updateOpenGL()
+void AOpenGLWindow::updateEngine()
 {
-	if ( !m_isEngineInitialized )
-	{
-		initialize();
-	}
-	else if (!m_isSceneInitialized )
-	{
-		AScene* scene = new AScene();
-		scene->initialize();
-
-		//m_scenes->append( scene );
-		m_currentScene = scene;
-		
-		resizeOpenGL();
-		m_isSceneInitialized = true;
-	}
-
 	float time = m_time.elapsed() / 1000.0f;
+
 	m_currentScene->update( time );
-
-	render();
 }
 
-void AOpenGLWindow::initialize()
+void AOpenGLWindow::renderEngine()
 {
-	m_context->makeCurrent( this );
-	initializeOpenGLFunctions();
+    if (!isExposed()) return;
 
-	glEnable( GL_DEPTH_TEST );
-	glEnable( GL_CULL_FACE );
-	glEnable( GL_BLEND );
-	glBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
-	glClearColor( 0.0f, 0.0f, 0.0f, 1.0f );
+	glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
+    m_context->makeCurrent(this);
 	
-	ALoadingScreen* loadingScreen = new ALoadingScreen();
-	loadingScreen->initialize();
+	m_currentScene->render();
 
-	m_scenes->append( loadingScreen );
-	m_currentScene = loadingScreen;
-
-	m_time.start();
-	m_isEngineInitialized = true;
-
-	// update viewport and scene aspect ratio
-	resizeOpenGL();
+    m_context->swapBuffers(this);
+	++m_frame;
 }
+
+//void AOpenGLWindow::initializeEngine()
+//{	
+//	if ( !m_isEngineInitialized )
+//	{
+//		initializeEngine();
+//
+//		// test
+//		m_isSceneInitialized = true;
+//	}
+//	else if (!m_isSceneInitialized )
+//	{
+//		AScene* scene = new AScene();
+//		scene->initialize();
+//
+//		m_engineScene = scene;
+//		m_currentScene = scene;
+//		
+//		resizeOpenGL();
+//		m_isSceneInitialized = true;
+//	}
+//}
+
+/*--------------------------------------
+ * Input events functions
+ *-------------------------------------*/
 
 void AOpenGLWindow::keyPressEvent( QKeyEvent* e )
 {
